@@ -292,11 +292,11 @@ def new_post():
         media_type = "video" if ext in {".mp4", ".mov"} else "image"
         media_path = f"static/uploads/{filename}"
 
-        # Input is Argentina time (UTC-3) → convert to UTC for storage
+        # Input is Denmark time (CEST, UTC+2) → convert to UTC for storage
         try:
             from datetime import timedelta
             dt_local = datetime.strptime(scheduled_at, "%Y-%m-%dT%H:%M")
-            dt_utc = dt_local + timedelta(hours=3)
+            dt_utc = dt_local - timedelta(hours=2)
             scheduled_utc = dt_utc.strftime("%Y-%m-%dT%H:%M")
         except ValueError:
             flash("Formato de fecha inválido.", "error")
