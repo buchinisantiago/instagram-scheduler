@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; flex-wrap:wrap; gap:12px;">
+  <div>
+    <h1>Panel de control</h1>
+    <h2>Gestioná tus posts programados</h2>
+  </div>
+  {% if token_data %}
+    <a href="{{ url_for('new_post') }}" class="btn btn-primary">+ Programar post</a>
+  {% endif %}
+</div>
+
+<!-- Auth card -->
+<div class="card" style="margin-bottom:28px;">
+  <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+    <div>
+      <div style="font-size:0.8rem; color:var(--muted); margin-bottom:4px; text-transform:uppercase; letter-spacing:.5px;">Cuenta conectada</div>
+      {% if token_data %}
+        <div class="token-info">
+          <span class="username">@{{ token_data.username or 'usuario' }}</span>
+          {% if days_left is not none %}
+            <span class="token-days {% if days_left < 10 %}warn{% endif %}">
+              Token expira en {{ days_left }} días
+            </span>
+          {% endif %}
+        </div>
+      {% else %}
+        <div style="color:var(--muted);">No conectado</div>
+      {% endif %}
+    </div>
+
+    <div class="actions">
+      {% if token_data %}
+        <a href="{{ url_for('auth_refresh') }}" class="btn btn-secondary btn-sm">Renovar token</a>
+        <a href="{{ url_for('auth_logout') }}" class="btn btn-danger btn-sm">Desconectar</a>
+      {% else %}
+        <a href="{{ url_for('auth_login') }}" class="btn btn-primary">Conectar Instagram</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Posts table -->
+<div class="card">
+  <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:20px;">
+    <h1 style="font-size:1.1rem;">Posts programados</h1>
+    <span style="font-size:0.85rem; color:var(--muted);">{{ posts|length }} post{{ 's' if posts|length != 1 }}</span>
+  </div>
+
+  {% if posts %}
+    <table>
+      <thead>
+        <tr>
+          <th></th>
+          <th>Caption</th>
+          <th>Programado</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for post in posts %}
+        <tr>
+          <td>
+            {% if post.media_type == 'image' %}
+              <img src="/{{ post.media_path }}" class="media-thumb" alt="">
+            {% else %}
+              <div class="media-thumb" style="background:var(--surface2); display:flex; align-items:center; justify-content:center; font-size:1.4rem;">🎬</div>
+            {% endif %}
+          </td>
+          <td style="max-width:280px;">
+            <div style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ post.caption }}</div>
+            {% if post.error %}
+              <div style="font-size:0.75rem; color:var(--error); margin-top:4px;">{{ post.error[:120] }}{% if post.error|length > 120 %}…{% endif %}</div>
+            {% endif %}
+            {% if post.ig_media_id %}
+              <div style="font-size:0.75rem; color:var(--muted); margin-top:2px;">ID: {{ post.ig_media_id }}</div>
+            {% endif %}
+          </td>
+          <td style="white-space:nowrap; color:var(--muted);">
+            {{ post.scheduled_at.replace('T',' ') }}
+          </td>
+          <td>
+            <span class="status-badge status-{{ post.status }}">{{ post.status }}</span>
+          </td>
+          <td>
+            <div class="actions">
+              {% if post.status == 'error' %}
+                <form method="POST" action="{{ url_for('retry_post', post_id=post.id) }}" style="display:inline;">
+                  <button type="submit" class="btn btn-secondary btn-sm">Reintentar</button>
+                </form>
+              {% endif %}
+              {% if post.status in ('pending', 'error') %}
+                <form method="POST" action="{{ url_for('delete_post', post_id=post.id) }}"
+                      style="display:inline;"
+                      onsubmit="return confirm('¿Eliminás este post?')">
+                  <button type="submit" class="btn btn-danger btn-sm">Eliminar</button>
+                </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="empty-state">
+      <div style="font-size:2.5rem;">📅</div>
+      <p>No hay posts programados todavía.</p>
+      {% if token_data %}
+        <a href="{{ url_for('new_post') }}" class="btn btn-primary" style="margin-top:16px;">Programar primer post</a>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+
+{% endblock %}

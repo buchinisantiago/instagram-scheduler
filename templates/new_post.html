@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div style="max-width:560px; margin:0 auto;">
+  <div style="margin-bottom:24px;">
+    <a href="{{ url_for('index') }}" style="color:var(--muted); text-decoration:none; font-size:0.85rem;">← Volver</a>
+    <h1 style="margin-top:12px;">Programar nuevo post</h1>
+    <h2>Cargá imagen o video con caption y fecha</h2>
+  </div>
+
+  <div class="card">
+    <form method="POST" enctype="multipart/form-data" id="postForm">
+
+      <label for="media">Imagen o video</label>
+      <div id="dropzone" style="
+        border: 2px dashed var(--border);
+        border-radius: 10px;
+        padding: 32px;
+        text-align: center;
+        cursor: pointer;
+        transition: border-color 0.2s;
+        margin-bottom: 16px;
+        position: relative;
+      ">
+        <input type="file" name="media" id="media" accept=".jpg,.jpeg,.png,.gif,.mp4,.mov"
+               style="position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%;"
+               required onchange="previewFile(this)">
+        <div id="dropzoneContent">
+          <div style="font-size:2rem; margin-bottom:8px;">🖼️</div>
+          <div style="color:var(--muted); font-size:0.9rem;">Arrastrá o hacé click para seleccionar</div>
+          <div style="color:var(--muted); font-size:0.75rem; margin-top:4px;">JPG, PNG, GIF, MP4, MOV</div>
+        </div>
+        <div id="preview" style="display:none;"></div>
+      </div>
+
+      <label for="caption">Caption</label>
+      <textarea name="caption" id="caption" placeholder="Escribí tu caption... #hashtags @menciones" maxlength="2200" required></textarea>
+      <div style="text-align:right; font-size:0.75rem; color:var(--muted); margin-top:-12px; margin-bottom:16px;">
+        <span id="captionCount">0</span> / 2200
+      </div>
+
+      <label for="scheduled_at">Fecha y hora de publicación</label>
+      <input type="datetime-local" name="scheduled_at" id="scheduled_at" required>
+      <div style="font-size:0.75rem; color:var(--muted); margin-top:-12px; margin-bottom:20px;">
+        Hora local de tu computadora (la app corre en UTC, ajustá si es necesario).
+      </div>
+
+      <div style="display:flex; gap:12px;">
+        <button type="submit" class="btn btn-primary" style="flex:1;">Programar post</button>
+        <a href="{{ url_for('index') }}" class="btn btn-secondary">Cancelar</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  // Set min datetime to now
+  const now = new Date();
+  now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+  document.getElementById('scheduled_at').min = now.toISOString().slice(0, 16);
+  // Default to 1 hour from now
+  now.setHours(now.getHours() + 1);
+  document.getElementById('scheduled_at').value = now.toISOString().slice(0, 16);
+
+  // Caption counter
+  document.getElementById('caption').addEventListener('input', function() {
+    document.getElementById('captionCount').textContent = this.value.length;
+  });
+
+  // File preview
+  function previewFile(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const dropzone = document.getElementById('dropzone');
+    const content  = document.getElementById('dropzoneContent');
+    const preview  = document.getElementById('preview');
+    content.style.display = 'none';
+    preview.style.display  = 'block';
+    dropzone.style.borderColor = 'var(--accent)';
+
+    if (file.type.startsWith('image/')) {
+      const reader = new FileReader();
+      reader.onload = e => {
+        preview.innerHTML = `
+          <img src="${e.target.result}" style="max-height:200px; max-width:100%; border-radius:8px; object-fit:contain;">
+          <div style="margin-top:8px; font-size:0.85rem; color:var(--muted);">${file.name}</div>`;
+      };
+      reader.readAsDataURL(file);
+    } else {
+      preview.innerHTML = `
+        <div style="font-size:2rem;">🎬</div>
+        <div style="margin-top:8px; font-size:0.85rem; color:var(--muted);">${file.name}</div>`;
+    }
+  }
+
+  // Drag-over highlight
+  const dz = document.getElementById('dropzone');
+  dz.addEventListener('dragover',  e => { e.preventDefault(); dz.style.borderColor='var(--accent)'; });
+  dz.addEventListener('dragleave', () => { dz.style.borderColor='var(--border)'; });
+</script>
+{% endblock %}

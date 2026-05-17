@@ -1,0 +1,6 @@
+﻿.env
+token.json
+scheduler.db
+static/uploads/
+__pycache__/
+*.pyc
