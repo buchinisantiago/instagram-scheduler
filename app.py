@@ -5,8 +5,11 @@ import time
 import secrets
 import sqlite3
 import mimetypes
+import logging
 from pathlib import Path
 from datetime import datetime, timezone
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
 from flask import (
     Flask, render_template, request, redirect, url_for,
@@ -109,25 +112,24 @@ def get_ig_user_id() -> str | None:
 def publish_due_posts():
     token = get_valid_token()
     ig_user_id = get_ig_user_id()
+    logging.info(f"[scheduler] tick — token={'ok' if token else 'MISSING'} ig_user_id={ig_user_id}")
     if not token or not ig_user_id:
         return
 
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M")
+    logging.info(f"[scheduler] now={now}")
     with get_db() as db:
         due = db.execute(
             "SELECT * FROM posts WHERE status='pending' AND scheduled_at <= ?",
             (now,)
         ).fetchall()
+    logging.info(f"[scheduler] due posts: {len(due)}")
 
     for post in due:
         try:
-            media_path = BASE_DIR / post["media_path"]
-            # Build a localhost URL that Instagram can't reach — we need a public URL.
-            # For personal/local use we serve the file via /media/<path> and the user
-            # must expose the app publicly (ngrok, etc.) OR upload to a temp host.
-            # Here we construct the public URL from REDIRECT_URI base.
             base_url = REDIRECT_URI.rsplit("/auth", 1)[0]
             public_url = f"{base_url}/media/{post['media_path']}"
+            logging.info(f"[scheduler] publishing post {post['id']} — url={public_url}")
 
             if post["media_type"] == "image":
                 media_id = ig.publish_image(ig_user_id, token, public_url, post["caption"])
@@ -153,6 +155,7 @@ def publish_due_posts():
                 db.commit()
 
         except Exception as exc:
+            logging.error(f"[scheduler] error publishing post {post['id']}: {exc}")
             with get_db() as db:
                 db.execute(
                     "UPDATE posts SET status='error', error=? WHERE id=?",
